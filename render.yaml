@@ -3,18 +3,18 @@ databases:
     plan: free
     databaseName: smartroute
     user: smartroute
-    region: singapore
+    region: oregon
 
 services:
   - type: web
     name: smartroute-bd
     runtime: python
     plan: free
-    region: singapore
+    region: oregon
     branch: main
     healthCheckPath: /api/health
     buildCommand: pip install -r requirements.txt
-    startCommand: alembic upgrade head && python -m src.database.seed --if-empty && uvicorn src.api.main:app --host 0.0.0.0 --port $PORT
+    startCommand: python -c "import src.database.models; from src.database.base import Base; from src.database.connection import engine; Base.metadata.create_all(bind=engine)" && python -m src.database.seed --if-empty && uvicorn src.api.main:app --host 0.0.0.0 --port $PORT
     envVars:
       - key: DATABASE_URL
         fromDatabase:

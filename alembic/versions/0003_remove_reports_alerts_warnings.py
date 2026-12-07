@@ -25,20 +25,23 @@ def upgrade() -> None:
     conn = op.get_bind()
     insp = sa.inspect(conn)
 
-    user_cols = [c["name"] for c in insp.get_columns("users")]
-    if "is_reporting_restricted" in user_cols:
-        op.drop_column("users", "is_reporting_restricted")
+    if insp.has_table("users"):
+        user_cols = [c["name"] for c in insp.get_columns("users")]
+        if "is_reporting_restricted" in user_cols:
+            op.drop_column("users", "is_reporting_restricted")
 
-    notif_cols = [c["name"] for c in insp.get_columns("notifications")]
-    if "report_id" in notif_cols:
-        op.drop_column("notifications", "report_id")
+    if insp.has_table("notifications"):
+        notif_cols = [c["name"] for c in insp.get_columns("notifications")]
+        if "report_id" in notif_cols:
+            op.drop_column("notifications", "report_id")
 
     # 3. Clean up audit logs associated exclusively with removed modules
-    op.execute("""
-        DELETE FROM audit_logs 
-        WHERE target_type IN ('TransportReport', 'ReportReview', 'TravelAlert')
-           OR action IN ('REVIEW_REPORT', 'PUBLISH_TRAVEL_ALERT', 'CREATE_TRAVEL_ALERT', 'UPDATE_TRAVEL_ALERT', 'DELETE_TRAVEL_ALERT', 'WARN_USER', 'LIFT_USER_RESTRICTION')
-    """)
+    if insp.has_table("audit_logs"):
+        op.execute("""
+            DELETE FROM audit_logs 
+            WHERE target_type IN ('TransportReport', 'ReportReview', 'TravelAlert')
+               OR action IN ('REVIEW_REPORT', 'PUBLISH_TRAVEL_ALERT', 'CREATE_TRAVEL_ALERT', 'UPDATE_TRAVEL_ALERT', 'DELETE_TRAVEL_ALERT', 'WARN_USER', 'LIFT_USER_RESTRICTION')
+        """)
 
 
 def downgrade() -> None:
